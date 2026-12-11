@@ -78,7 +78,7 @@ async def _search_policies(ctx: Context, args: SearchPolicies) -> Result:
             {
                 "type": "search_result",
                 "source": hit.source,
-                "title": f"{hit.title}: {hit.heading} (updated {hit.updated:%-d %B %Y})",
+                "title": f"{hit.label} (updated {hit.updated:%-d %B %Y})",
                 "content": [{"type": "text", "text": hit.text}],
                 "citations": {"enabled": True},
             }

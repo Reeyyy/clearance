@@ -21,6 +21,17 @@ async def test_surfaces_both_sides_of_a_conflict(
     assert {"expenses-policy", "hybrid-working"} <= {hit.slug for hit in hits}
 
 
+async def test_returns_a_documents_opening_with_its_sections(
+    session: AsyncSession, people: dict[str, Person]
+) -> None:
+    """The expenses policy says in its opening that it overrides other documents."""
+    hits = await search(session, people["sam"], "expense a monitor")
+
+    expenses = [hit.anchor for hit in hits if hit.slug == "expenses-policy"]
+    assert expenses[:2] == ["expenses-policy", "home-office-equipment"]
+    assert len(hits) == len(set(hits))
+
+
 @pytest.mark.parametrize("person_id", ["sam", "priya", "tom", "grace", "alex"])
 async def test_never_returns_a_document_the_person_cannot_read(
     session: AsyncSession, people: dict[str, Person], person_id: str

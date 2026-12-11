@@ -24,6 +24,10 @@ class Hit:
     updated: date
 
     @property
+    def label(self) -> str:
+        return self.title if self.heading == self.title else f"{self.title}: {self.heading}"
+
+    @property
     def source(self) -> str:
         return f"/documents/{self.slug}#{self.anchor}"
 
@@ -42,10 +46,38 @@ async def search(session: AsyncSession, person: Person, query: str, limit: int =
         .order_by(Chunk.search.op("@@")(all_words).desc(), rank.desc(), Chunk.id)
         .limit(limit)
     )
-    return [
+    hits = [
         Hit(chunk.document_slug, chunk.anchor, title, chunk.heading, chunk.text, updated)
         for chunk, title, updated in rows
     ]
+    return await _with_openings(session, person, hits)
+
+
+async def _with_openings(session: AsyncSession, person: Person, hits: list[Hit]) -> list[Hit]:
+    """Put each document's opening before the first of its sections found.
+
+    An opening often sets rules for the whole document, such as which policy applies when two
+    disagree, so a section read without it can be misleading.
+    """
+    rows = await session.execute(
+        select(Chunk, Document.title, Document.updated)
+        .join(Document)
+        .where(Chunk.document_slug.in_({hit.slug for hit in hits}))
+        .where(Chunk.heading == Document.title)
+        .where(Chunk.audience.overlap(person.groups))
+    )
+    openings = {
+        chunk.document_slug: Hit(
+            chunk.document_slug, chunk.anchor, title, chunk.heading, chunk.text, updated
+        )
+        for chunk, title, updated in rows
+    }
+    ordered: dict[Hit, None] = {}
+    for hit in hits:
+        if hit.slug in openings:
+            ordered[openings[hit.slug]] = None
+        ordered[hit] = None
+    return list(ordered)
 
 
 async def readable_document(session: AsyncSession, person: Person, slug: str) -> Document | None:

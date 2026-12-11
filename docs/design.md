@@ -64,7 +64,7 @@ The document viewer applies the same rule and answers `404`, not `403`, so the e
 
 ### 2. Postgres full-text search, no embeddings yet
 
-Thirty documents split by heading give about a hundred chunks. Postgres full-text search with English stemming finds them well, and because search is a tool, Claude rephrases and searches again when the first query misses. It needs no second vendor: Anthropic has no embeddings API, so vectors would mean another key, another service and another failure mode.
+Thirty documents split by heading give about a hundred chunks. A document's opening paragraph comes back with any of its sections, because openings often set rules for the whole document, such as which policy wins a conflict; the evals caught Claude missing one without it. Postgres full-text search with English stemming finds them well, and because search is a tool, Claude rephrases and searches again when the first query misses. It needs no second vendor: Anthropic has no embeddings API, so vectors would mean another key, another service and another failure mode.
 
 *Rejected for now:* pgvector with hybrid search. The evals measure retrieval through citation accuracy. If they show misses that rephrasing does not fix, adding vectors becomes a measured before-and-after change rather than a guess.
 
