@@ -12,6 +12,7 @@ from datetime import UTC, datetime, timedelta
 
 from sqlalchemy import or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import joinedload
 
 from clearance.models import Action, ActionKind, ActionStatus, Entitlement, Grant, Person, Ticket
 
@@ -141,7 +142,7 @@ async def holdings(session: AsyncSession, person: Person) -> list[Grant]:
     """The person's access that has not expired."""
     grants = await session.scalars(
         select(Grant)
-        .join(Grant.entitlement)
+        .options(joinedload(Grant.entitlement))
         .where(Grant.person_id == person.id)
         .where(or_(Grant.expires_at.is_(None), Grant.expires_at > datetime.now(UTC)))
         .order_by(Grant.entitlement_id)

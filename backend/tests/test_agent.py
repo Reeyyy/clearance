@@ -133,6 +133,19 @@ async def test_list_access_respects_need_to_know(session: AsyncSession, people: 
     assert '"id": "sam"' in found["content"]
 
 
+async def test_lists_a_reports_access_for_their_manager(
+    session: AsyncSession, people: People
+) -> None:
+    model = ScriptedModel([tool_use("t1", "list_access", person_id="sam")])
+
+    await _ask(session, model, people["priya"], "What access does Sam have?")
+
+    (listed,) = model.tool_results(1)
+    assert listed.get("is_error") is not True
+    assert '"entitlement_id": "aws-staging-developer"' in listed["content"]
+    assert "AWS staging" in listed["content"]
+
+
 async def test_saves_the_exchange_for_the_next_message(
     session: AsyncSession, people: People
 ) -> None:

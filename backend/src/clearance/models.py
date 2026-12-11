@@ -56,7 +56,9 @@ class Document(Base):
     audience: Mapped[list[str]]
     body: Mapped[str]
 
-    chunks: Mapped[list["Chunk"]] = relationship(back_populates="document", cascade="all")
+    chunks: Mapped[list["Chunk"]] = relationship(
+        back_populates="document", cascade="all", lazy="raise"
+    )
 
 
 class Chunk(Base):
@@ -85,7 +87,7 @@ class Chunk(Base):
         ),
     )
 
-    document: Mapped[Document] = relationship(back_populates="chunks")
+    document: Mapped[Document] = relationship(back_populates="chunks", lazy="raise")
 
 
 class Entitlement(Base):
@@ -116,7 +118,7 @@ class Grant(Base):
     granted_at: Mapped[datetime] = mapped_column(default=now)
     expires_at: Mapped[datetime | None]
 
-    entitlement: Mapped[Entitlement] = relationship()
+    entitlement: Mapped[Entitlement] = relationship(lazy="raise")
 
 
 class ActionKind(StrEnum):
