@@ -1,0 +1,24 @@
+services:
+  db:
+    image: postgres:17
+    environment:
+      POSTGRES_USER: clearance
+      POSTGRES_PASSWORD: clearance
+      POSTGRES_DB: clearance
+    ports:
+      - "5432:5432"
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "clearance"]
+      interval: 2s
+      retries: 15
+
+  app:
+    build: .
+    environment:
+      CLEARANCE_DATABASE_URL: postgresql+psycopg://clearance:clearance@db:5432/clearance
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY}
+    ports:
+      - "8000:8000"
+    depends_on:
+      db:
+        condition: service_healthy
