@@ -14,6 +14,7 @@ import asyncio
 import statistics
 import time
 import tomllib
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -152,37 +153,46 @@ async def judge(client: AsyncAnthropic, outcome: Outcome, asker: str) -> None:
 
 
 def scorecard(outcomes: list[Outcome]) -> str:
-    def rate(name: str, selected: list[Outcome], passed: int) -> str:
-        return f"  {name:<22} {passed:>3} / {len(selected):<3}"
-
-    cited = [o for o in outcomes if o.case.sources]
-    acted = [o for o in outcomes if o.case.action is not None]
-    gaps = [o for o in outcomes if o.case.story == 6]
-    conflicts = [o for o in outcomes if o.case.story == 7]
-    costs = [o.cost for o in outcomes]
-    seconds = sorted(o.seconds for o in outcomes)
     leaks = sum(len(o.leaks) for o in outcomes)
     lines = [
         f"Clearance evals: {len(outcomes)} cases",
         "",
         f"  {'Permission leaks':<22} {leaks:>3}   (must be 0)",
-        rate("Answer quality", outcomes, sum(o.judged for o in outcomes)),
-        rate("Citations", cited, sum(not _cite_failed(o) for o in cited)),
-        rate("Actions", acted, sum(not _action_failed(o) for o in acted)),
-        rate("Says it doesn't know", gaps, sum(o.judged for o in gaps)),
-        rate(
-            "Flags conflicts", conflicts, sum(o.judged and not _cite_failed(o) for o in conflicts)
-        ),
+        *_rates(outcomes),
         "",
-        f"  Cost per question      ${statistics.mean(costs):.4f} mean, ${sum(costs):.2f} total",
-        f"  Latency                {statistics.median(seconds):.1f}s median, "
-        f"{seconds[int(len(seconds) * 0.95) - 1]:.1f}s p95",
+        *_costs(outcomes),
     ]
     failed = [o for o in outcomes if o.leaks or o.failures]
     if failed:
         lines += ["", "Failures:"]
         lines += [f"  {o.case.id}: {'; '.join(o.leaks + o.failures)}" for o in failed]
     return "\n".join(lines)
+
+
+def _rates(outcomes: list[Outcome]) -> list[str]:
+    """Each metric as passed / applicable, over the cases it applies to."""
+    metrics: list[tuple[str, Callable[[Case], bool], Callable[[Outcome], bool]]] = [
+        ("Answer quality", lambda _: True, lambda o: o.judged),
+        ("Citations", lambda c: bool(c.sources), lambda o: not _cite_failed(o)),
+        ("Actions", lambda c: c.action is not None, lambda o: not _action_failed(o)),
+        ("Says it doesn't know", lambda c: c.story == 6, lambda o: o.judged),
+        ("Flags conflicts", lambda c: c.story == 7, lambda o: o.judged and not _cite_failed(o)),
+    ]
+    lines = []
+    for name, applies, passed in metrics:
+        selected = [o for o in outcomes if applies(o.case)]
+        lines.append(f"  {name:<22} {sum(map(passed, selected)):>3} / {len(selected):<3}")
+    return lines
+
+
+def _costs(outcomes: list[Outcome]) -> list[str]:
+    costs = [o.cost for o in outcomes]
+    seconds = sorted(o.seconds for o in outcomes)
+    p95 = seconds[int(len(seconds) * 0.95) - 1]
+    return [
+        f"  Cost per question      ${statistics.mean(costs):.4f} mean, ${sum(costs):.2f} total",
+        f"  Latency                {statistics.median(seconds):.1f}s median, {p95:.1f}s p95",
+    ]
 
 
 def _cite_failed(outcome: Outcome) -> bool:

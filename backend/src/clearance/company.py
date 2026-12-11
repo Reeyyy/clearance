@@ -6,6 +6,7 @@ typo in a group name fails loudly instead of silently hiding a document from eve
 
 import re
 import tomllib
+from collections import Counter
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -115,37 +116,40 @@ def _entitlement(entry: dict[str, Any]) -> Entitlement:
 
 
 def _check(company: Company) -> None:
-    groups = {group for person in company.people for group in person.groups}
-    people = {person.id for person in company.people}
-    entitlements = {entitlement.id for entitlement in company.entitlements}
-    problems = [
-        *(
-            f"document {d.slug}: unknown group {g}"
-            for d in company.documents
-            for g in d.audience
-            if g not in groups
-        ),
-        *(
-            f"entitlement {e.id}: unknown group {g}"
-            for e in company.entitlements
-            for g in [*e.eligible, e.approvers]
-            if g not in groups
-        ),
-        *(
-            f"person {p.id}: unknown manager {p.manager_id}"
-            for p in company.people
-            if p.manager_id and p.manager_id not in people
-        ),
-        *(
-            f"person {g.person_id}: unknown entitlement {g.entitlement_id}"
-            for g in company.grants
-            if g.entitlement_id not in entitlements
-        ),
-    ]
-    slugs = [d.slug for d in company.documents]
-    problems += [f"duplicate document slug {s}" for s in sorted(set(slugs)) if slugs.count(s) > 1]
+    problems = [*_unknown_groups(company), *_broken_references(company), *_duplicates(company)]
     if problems:
         raise ValueError("company data is inconsistent:\n" + "\n".join(problems))
+
+
+def _unknown_groups(company: Company) -> list[str]:
+    groups = {group for person in company.people for group in person.groups}
+    used = [(f"document {d.slug}", d.audience) for d in company.documents] + [
+        (f"entitlement {e.id}", [*e.eligible, e.approvers]) for e in company.entitlements
+    ]
+    return [
+        f"{owner}: unknown group {g}" for owner, names in used for g in names if g not in groups
+    ]
+
+
+def _broken_references(company: Company) -> list[str]:
+    people = {person.id for person in company.people}
+    entitlements = {entitlement.id for entitlement in company.entitlements}
+    managers = [
+        f"person {p.id}: unknown manager {p.manager_id}"
+        for p in company.people
+        if p.manager_id and p.manager_id not in people
+    ]
+    grants = [
+        f"person {g.person_id}: unknown entitlement {g.entitlement_id}"
+        for g in company.grants
+        if g.entitlement_id not in entitlements
+    ]
+    return managers + grants
+
+
+def _duplicates(company: Company) -> list[str]:
+    slugs = Counter(d.slug for d in company.documents)
+    return [f"duplicate document slug {slug}" for slug, count in sorted(slugs.items()) if count > 1]
 
 
 def _read_toml(path: Path) -> dict[str, Any]:
