@@ -8,6 +8,7 @@ from clearance import prompts, tools
 from clearance.agent import GAVE_UP, Agent, Cited, Event, Finished, Proposed, Text, ToolStarted
 from clearance.model import Claude, Turn
 from clearance.models import Conversation, Entitlement, Grant, Message, Person
+from clearance.transcript import display
 from tests.fakes import ScriptedModel, text, tool_use
 
 People = dict[str, Person]
@@ -160,6 +161,21 @@ async def test_saves_the_exchange_for_the_next_message(
     finished = events[-1]
     assert isinstance(finished, Finished)
     assert finished.usage.input == 2000
+
+
+async def test_shows_only_the_answer_not_text_written_before_a_tool_call(
+    session: AsyncSession, people: People
+) -> None:
+    model = ScriptedModel(
+        [text("Let me check."), tool_use("t1", "search_policies", query="wifi")],
+        [text("Use Tidewell.")],
+    )
+
+    await _ask(session, model, people["sam"], "What is the wifi?")
+
+    saved = display(list(await session.scalars(select(Message).order_by(Message.id))))
+    assert [block.text for block in saved[1].blocks] == ["Use Tidewell."]
+    assert saved[1].tool_use_ids == ["t1"]
 
 
 async def test_stops_after_the_turn_limit(session: AsyncSession, people: People) -> None:

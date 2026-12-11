@@ -24,7 +24,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, create_async_engine
 
 from clearance import prompts
-from clearance.agent import Agent, Cited, Finished, Proposed, Text
+from clearance.agent import Agent, Cited, Finished, Proposed, Text, ToolStarted
 from clearance.company import load_company
 from clearance.config import Settings
 from clearance.model import Claude
@@ -94,6 +94,9 @@ async def run_case(engine: AsyncEngine, agent: Agent, case: Case) -> Outcome:
             started = time.perf_counter()
             async for event in agent.reply(session, person, conversation, case.question):
                 match event:
+                    case ToolStarted():
+                        # Grade what the person sees: text before a tool call is not shown.
+                        outcome.answer = ""
                     case Text(_, text):
                         outcome.answer += text
                     case Cited(_, citation):

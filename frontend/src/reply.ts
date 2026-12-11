@@ -38,7 +38,8 @@ export function applyEvent(draft: Draft, event: ServerEvent): Draft {
       return { ...draft, blocks, activity: null };
     }
     case "tool":
-      return { ...draft, activity: ACTIVITY[event.name] ?? "Working" };
+      // Text written before a tool call is Claude working, not the answer: clear it.
+      return { ...draft, blocks: new Map(), activity: ACTIVITY[event.name] ?? "Working" };
     case "action":
       return { ...draft, actions: [...draft.actions, event] };
     case "done":

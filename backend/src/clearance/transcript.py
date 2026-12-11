@@ -1,7 +1,9 @@
 """Turn stored Messages API history into what the chat shows.
 
 One reply from Clearance can span several API messages (text, tool calls, tool results, more
-text). The chat shows it as one message, with its citations and the cards for any actions.
+text). The chat shows it as one message: the text of the turns that answer, with its citations,
+and the cards for any actions. Text written alongside a tool call is Claude working, such as
+"let me search again", so it is left out.
 """
 
 from typing import Any
@@ -41,11 +43,15 @@ def display(messages: list[Message]) -> list[MessageOut]:
         if not shown or shown[-1].role != "assistant":
             shown.append(MessageOut(role="assistant", blocks=[], tool_use_ids=[]))
         reply = shown[-1]
-        for block in message.content:
-            if block["type"] == "text":
-                reply.blocks.append(_text(block["text"], block.get("citations") or []))
-            elif block["type"] == "tool_use":
-                reply.tool_use_ids.append(block["id"])
+        tool_uses = [block["id"] for block in message.content if block["type"] == "tool_use"]
+        reply.tool_use_ids += tool_uses
+        if tool_uses:
+            continue  # text written alongside a tool call is working, not the answer
+        reply.blocks += [
+            _text(block["text"], block.get("citations") or [])
+            for block in message.content
+            if block["type"] == "text"
+        ]
     return shown
 
 

@@ -90,7 +90,7 @@ Eligibility is enforced in code before an action is created. Tom asking for prod
 
 ### 5. A small tool loop of our own
 
-The loop is about a hundred lines: stream a turn, run the tools it asked for, append the results, repeat up to a fixed number of turns. Owning it keeps the approval boundary obvious in the code.
+The loop is about a hundred lines: stream a turn, run the tools it asked for, append the results, repeat up to a fixed number of turns. Owning it keeps the approval boundary obvious in the code. The chat shows only the text of the turn that answers: anything Claude writes alongside a tool call, such as "let me search again", is working rather than answer, and the UI already shows when it is searching.
 
 *Rejected:* the Claude Agent SDK, which is built for agents that work on files and run commands; and the SDK's tool runner, whose loop would hide the one place where tools run.
 
