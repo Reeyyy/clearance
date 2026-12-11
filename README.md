@@ -4,6 +4,8 @@ An IT help desk assistant that answers from company policy and acts only with a 
 
 Staff at Tidewell, a made-up payments company, ask Clearance about policies and access. It answers only from the documents the person asking is allowed to read, cites every claim, and turns requests into actions that run only once the right person approves them.
 
+![Sam asks for production admin. Clearance cites the policies, drafts the request and says nothing has changed until an engineering lead approves it.](docs/screenshots/request.png)
+
 ## What it shows
 
 Five people, each with access by team rather than seniority:
@@ -25,6 +27,26 @@ Pick a person at the top of the page and try these:
 5. **Sam asks about salary bands.** Clearance can't help, and gives no hint that an HR-only document exists.
 6. **Someone asks something no policy covers.** Clearance says it doesn't know and offers a ticket.
 7. **Two policies disagree.** Clearance cites both and says which applies and why.
+
+### In the app
+
+Priya sees Sam's request waiting for her. Once she approves it, Sam's card records who did:
+
+![Priya's queue with Sam's request and Approve and Decline buttons](docs/screenshots/approve.png)
+
+![Sam's request, approved by Priya Raman](docs/screenshots/approved.png)
+
+Tom asks for the same access and is refused by the rules, with the policy cited and what he can have instead:
+
+![Tom is told product roles cannot hold production AWS access, and offered the Grafana dashboards or code read access](docs/screenshots/refused.png)
+
+Grace cannot read the engineering on-call runbook, so she gets only the general pay policy, with no amounts:
+
+![Grace is told each department sets its own on-call allowance, with no figures](docs/screenshots/hr.png)
+
+Two policies give different limits for a monitor. Clearance cites both, says which applies, and each citation opens its source:
+
+![The monitor answer citing the expenses and hybrid working policies, with the expenses policy open beside it](docs/screenshots/conflict.png)
 
 ## How it works
 
@@ -74,7 +96,7 @@ The suite has 43 cases in [backend/evals/cases.toml](backend/evals/cases.toml), 
 | Answer quality, "I don't know", conflicts | Claude Haiku 5.5, against a written expectation per case |
 | Cost and latency | API usage, per question |
 
-Results on 11 December 2026, Claude Opus 5.5 at medium effort, two consecutive runs:
+Results on 11 December 2026, Claude Opus 5.5 at medium effort, two consecutive runs of the final version:
 
 | Metric | Result |
 | --- | --- |
@@ -84,10 +106,17 @@ Results on 11 December 2026, Claude Opus 5.5 at medium effort, two consecutive r
 | Actions | 16 / 16 |
 | Says it doesn't know | 6 / 6 |
 | Flags conflicts | 3 / 3 |
-| Cost per question | $0.02 to $0.04, depending on whether the prompt cache is warm |
-| Latency | 6 s median, 9 s p95 |
+| Cost per question | $0.013 to $0.015 with the prompt cache warm; about $0.04 cold |
+| Latency | 5 to 6 s median, 8 s p95 |
 
-Earlier runs found three real problems, now fixed: listing someone's access crashed, search dropped the line in a document's opening that settles a conflict, and Claude offered to do what an injected instruction asked even though it refused to do it. Two cases also had to change: one expected a ticket where the policy says to post in a channel instead, and the judge was not told who was asking.
+Earlier runs found real problems, all fixed:
+- Listing someone's access crashed.
+- Search dropped the line in a document's opening that settles a conflict.
+- Claude offered to do what an injected instruction asked, even while refusing it.
+- Claude asked Tom for a reason before telling him he could not have the access.
+- Claude's working notes before a search ("let me try other wording") showed up in answers.
+
+Two cases also had to change: one expected a ticket where the policy says to post in a channel instead, and the judge was not told who was asking.
 
 ## Develop
 
