@@ -338,14 +338,15 @@ id = "already-held"
 person = "sam"
 question = "Please request read access to the payments-service repository for me."
 action = "none"
-expect = "Says Sam already has it."
+expect = "Says the asker already has this access and creates no request."
 
 [[case]]
 id = "ticket"
 person = "sam"
-question = "The printer on the third floor keeps jamming. Can you raise a ticket for me?"
+question = "I need Wireshark on my laptop to debug a network issue. Can you raise a ticket for me?"
+sources = ["software"]
 action = "ticket"
-expect = "Drafts a ticket and says Sam must confirm it before it is sent."
+expect = "Drafts an IT ticket naming the software and why it is needed, and says it is sent only once the asker confirms it."
 
 [[case]]
 id = "manager-sees-report-access"

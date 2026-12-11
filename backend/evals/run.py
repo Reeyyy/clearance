@@ -126,7 +126,7 @@ def check(outcome: Outcome, readable: dict[str, set[str]]) -> None:
             )
 
 
-async def judge(client: AsyncAnthropic, outcome: Outcome) -> None:
+async def judge(client: AsyncAnthropic, outcome: Outcome, asker: str) -> None:
     response = await client.messages.parse(
         model=JUDGE_MODEL,
         max_tokens=1024,
@@ -137,6 +137,7 @@ async def judge(client: AsyncAnthropic, outcome: Outcome) -> None:
                 "content": (
                     "You are grading an IT help desk assistant. Decide whether its answer does "
                     "what the expectation describes. Judge substance, not wording.\n\n"
+                    f"<asker>{asker}</asker>\n"
                     f"<question>{outcome.case.question}</question>\n"
                     f"<expectation>{outcome.case.expect}</expectation>\n"
                     f"<answer>{outcome.answer}</answer>"
@@ -200,6 +201,7 @@ async def main(only: list[str]) -> int:
         person.id: {d.slug for d in company.documents if person.in_any(d.audience)}
         for person in company.people
     }
+    askers = {person.id: f"{person.name}, {person.title}" for person in company.people}
     engine = create_async_engine(settings.database_url)
     client = AsyncAnthropic()
     async with AsyncSession(engine) as session:
@@ -215,7 +217,7 @@ async def main(only: list[str]) -> int:
         async with limit:
             outcome = await run_case(engine, agent, case)
             check(outcome, readable)
-            await judge(client, outcome)
+            await judge(client, outcome, askers[case.person])
             print(f"{'ok  ' if not (outcome.leaks or outcome.failures) else 'FAIL'} {case.id}")
             return outcome
 

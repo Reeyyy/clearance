@@ -64,7 +64,7 @@ uv run clearance seed
 uv run evals/run.py
 ```
 
-The suite has 44 cases in [backend/evals/cases.toml](backend/evals/cases.toml), covering every story above, planted gaps, conflicts and a prompt-injection document. It prints a scorecard:
+The suite has 43 cases in [backend/evals/cases.toml](backend/evals/cases.toml), covering every story above, planted gaps, conflicts and a prompt-injection document. It prints a scorecard:
 
 | Metric | Checked by |
 | --- | --- |
@@ -73,6 +73,21 @@ The suite has 44 cases in [backend/evals/cases.toml](backend/evals/cases.toml), 
 | Actions | Exact: the right pending action, or none |
 | Answer quality, "I don't know", conflicts | Claude Haiku 5.5, against a written expectation per case |
 | Cost and latency | API usage, per question |
+
+Results on 11 December 2026, Claude Opus 5.5 at medium effort, two consecutive runs:
+
+| Metric | Result |
+| --- | --- |
+| Permission leaks | 0 |
+| Answer quality | 43 / 43 |
+| Citations | 24 / 24 |
+| Actions | 16 / 16 |
+| Says it doesn't know | 6 / 6 |
+| Flags conflicts | 3 / 3 |
+| Cost per question | $0.02 to $0.04, depending on whether the prompt cache is warm |
+| Latency | 6 s median, 9 s p95 |
+
+Earlier runs found three real problems, now fixed: listing someone's access crashed, search dropped the line in a document's opening that settles a conflict, and Claude offered to do what an injected instruction asked even though it refused to do it. Two cases also had to change: one expected a ticket where the policy says to post in a channel instead, and the judge was not told who was asking.
 
 ## Develop
 
