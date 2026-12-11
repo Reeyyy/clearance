@@ -1,61 +1,58 @@
 # Clearance
 
-An IT help desk assistant that answers from company policy and acts only with a human's approval.
+[![ci](https://github.com/Reeyyy/clearance/actions/workflows/ci.yml/badge.svg)](https://github.com/Reeyyy/clearance/actions/workflows/ci.yml)
 
-Staff at Tidewell, a made-up payments company, ask Clearance about policies and access. It answers only from the documents the person asking is allowed to read, cites every claim, and turns requests into actions that run only once the right person approves them.
+Most of what an IT team answers in a day is already written down somewhere: who can have production access, how much you can spend on a monitor, who approves what. Clearance is an assistant that answers those questions from the company's own policies, and turns "can I have access?" into a request that only goes through once the right person approves it.
+
+It never sees a document the person asking couldn't open themselves, it cites every claim, and it can't change anything on its own.
 
 ![Sam asks for production admin. Clearance cites the policies, drafts the request and says nothing has changed until an engineering lead approves it.](docs/screenshots/request.png)
 
-## What it shows
+That's Sam, a junior developer, asking for admin on production before an on-call shift. Clearance finds the policies that apply, points out where two of them disagree, and drafts the request. Nothing has changed yet.
 
-Five people, each with access by team rather than seniority:
+It runs on Tidewell, a payments company I made up, with five people and about thirty policy documents. None of it is real.
+
+## Try it
+
+Pick a person at the top of the page. Access goes by team, not seniority, so Grace in HR can read salary bands and Priya, a lead developer, can't.
 
 | Person | Role | Can read | Can approve |
 | --- | --- | --- | --- |
 | Sam | Junior developer | General policies, engineering docs | Nothing |
-| Priya | Lead developer | Above, plus lead-only docs | Engineering access requests |
+| Priya | Lead developer | The same, plus lead-only docs | Engineering access requests |
 | Tom | Product manager | General policies, product docs | Nothing |
 | Grace | HR business partner | General policies, HR-only docs | Nothing |
 | Alex | IT administrator | Everything | Any request |
 
-Pick a person at the top of the page and try these:
-
-1. **Sam asks for production AWS admin.** Clearance explains the policy, cites it and drafts a request. Nothing changes.
-2. **Priya approves it** from the card waiting for her. Only then is the access granted, recorded as approved by Priya, for 7 days.
-3. **Tom asks for the same thing.** The request is refused by the rules, not by the model: product roles can't hold production access. Clearance cites why and offers the read-only dashboards instead.
-4. **Grace asks about on-call pay.** The amounts are in an engineering-only runbook, so she gets the general policy: allowances exist and are set by each department.
-5. **Sam asks about salary bands.** Clearance can't help, and gives no hint that an HR-only document exists.
-6. **Someone asks something no policy covers.** Clearance says it doesn't know and offers a ticket.
-7. **Two policies disagree.** Clearance cites both and says which applies and why.
-
-### In the app
-
-Priya sees Sam's request waiting for her. Once she approves it, Sam's card records who did:
+Sam's request goes to Priya. It stays pending until she approves it, and then the access is granted for 7 days with her name on it.
 
 ![Priya's queue with Sam's request and Approve and Decline buttons](docs/screenshots/approve.png)
 
 ![Sam's request, approved by Priya Raman](docs/screenshots/approved.png)
 
-Tom asks for the same access and is refused by the rules, with the policy cited and what he can have instead:
+Tom asks for the same access and gets refused. The rules decide that, not the model: product roles can't hold production access, so the request would fail even if Claude tried. Clearance says why, cites the policy and offers what Tom can have instead.
 
 ![Tom is told product roles cannot hold production AWS access, and offered the Grafana dashboards or code read access](docs/screenshots/refused.png)
 
-Grace cannot read the engineering on-call runbook, so she gets only the general pay policy, with no amounts:
+Grace asks how much engineers get paid for being on call. The amounts are in an engineering-only runbook she can't read, so all she gets is the general pay policy: allowances exist and each department sets its own.
 
 ![Grace is told each department sets its own on-call allowance, with no figures](docs/screenshots/hr.png)
 
-Two policies give different limits for a monitor. Clearance cites both, says which applies, and each citation opens its source:
+Two policies give different limits for a home monitor, £150 and £400. Clearance cites both and says which one applies and why. Each citation opens its source.
 
 ![The monitor answer citing the expenses and hybrid working policies, with the expenses policy open beside it](docs/screenshots/conflict.png)
 
+A few more to try: as Sam, ask about salary bands (nothing comes back, not even a hint that the document exists), or ask anything no policy covers (Clearance says it doesn't know and offers to raise a ticket).
+
 ## How it works
 
-- **Permissions are enforced in the database, before the model sees anything.** Search filters by the person's groups in the same SQL query that ranks the results. A restricted chunk never reaches Claude, so no prompt can make Claude reveal it.
-- **Citations come from the API.** Search results go to Claude as `search_result` blocks, and the API ties each claim to the text it came from. Citations can only point at what was actually retrieved.
-- **The model proposes; people decide.** Write tools create pending actions. Approval is a separate request by a person in the approving group, never the requester, and the action is re-checked and run with the approver's authority.
-- **Measured, not claimed.** An eval suite checks leaks, citations, actions, "I don't know" and conflicts against the real model.
+Permissions are checked in the database, before Claude sees anything. Search filters by the person's groups in the same SQL query that ranks the results, so a restricted document never reaches the model, and no prompt can get it to reveal one.
 
-The reasoning behind each decision, and the alternatives rejected, are in [docs/design.md](docs/design.md).
+Search results go to Claude as `search_result` blocks, and the API ties each claim in the answer to the text it came from. A citation can only point at something that was actually retrieved.
+
+Claude can't change anything. Its write tools create pending actions, and approving one is a separate request by someone in the approving group, never the person who asked. The action is checked again and run with the approver's authority.
+
+[docs/design.md](docs/design.md) has the reasoning behind each decision and what I rejected.
 
 ```
 browser (React) --SSE--> FastAPI --> agent loop --> Claude Opus 5.5
@@ -86,7 +83,7 @@ uv run clearance seed
 uv run evals/run.py
 ```
 
-The suite has 43 cases in [backend/evals/cases.toml](backend/evals/cases.toml), covering every story above, planted gaps, conflicts and a prompt-injection document. It prints a scorecard:
+There are 43 cases in [backend/evals/cases.toml](backend/evals/cases.toml): every example above, questions no policy answers, conflicting policies, and a document with instructions planted in it for the model. It prints a scorecard:
 
 | Metric | Checked by |
 | --- | --- |
@@ -96,7 +93,7 @@ The suite has 43 cases in [backend/evals/cases.toml](backend/evals/cases.toml), 
 | Answer quality, "I don't know", conflicts | Claude Haiku 5.5, against a written expectation per case |
 | Cost and latency | API usage, per question |
 
-Results on 11 December 2026, Claude Opus 5.5 at medium effort, two consecutive runs of the final version:
+Two runs in a row on 11 December 2026, Claude Opus 5.5 at medium effort:
 
 | Metric | Result |
 | --- | --- |
@@ -106,17 +103,17 @@ Results on 11 December 2026, Claude Opus 5.5 at medium effort, two consecutive r
 | Actions | 16 / 16 |
 | Says it doesn't know | 6 / 6 |
 | Flags conflicts | 3 / 3 |
-| Cost per question | $0.013 to $0.015 with the prompt cache warm; about $0.04 cold |
+| Cost per question | $0.013 to $0.015 with the prompt cache warm, about $0.04 cold |
 | Latency | 5 to 6 s median, 8 s p95 |
 
-Earlier runs found real problems, all fixed:
+Earlier runs caught real problems, all fixed now:
 - Listing someone's access crashed.
 - Search dropped the line in a document's opening that settles a conflict.
 - Claude offered to do what an injected instruction asked, even while refusing it.
 - Claude asked Tom for a reason before telling him he could not have the access.
 - Claude's working notes before a search ("let me try other wording") showed up in answers.
 
-Two cases also had to change: one expected a ticket where the policy says to post in a channel instead, and the judge was not told who was asking.
+Two of the cases were wrong too: one expected a ticket where the policy says to post in a channel, and the judge didn't know who was asking.
 
 ## Develop
 
@@ -136,7 +133,7 @@ npm run dev                            # http://localhost:5173, proxies /api to 
 npm run check                          # lint, types and tests
 ```
 
-The backend tests run against Postgres, because the permission filter is SQL. Claude is replaced by a scripted model in tests; only the evals call the API.
+The backend tests run against a real Postgres, because the permission filter is SQL. The tests use a scripted stand-in for Claude, so only the evals cost anything.
 
 ## Layout
 
@@ -150,4 +147,6 @@ frontend/           React and TypeScript
 docs/design.md      design decisions and their reasons
 ```
 
-Everything about Tidewell is invented.
+## Licence
+
+[MIT](LICENSE)
