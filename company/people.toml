@@ -1,0 +1,44 @@
+# The people of Tidewell who appear in the demo. Every name is invented.
+# `groups` decide which documents a person can read and which requests they can approve.
+# `access` lists the entitlements they already hold.
+
+[[person]]
+id = "sam"
+name = "Sam Okafor"
+title = "Junior developer"
+team = "Payments"
+manager = "priya"
+groups = ["everyone", "engineering"]
+access = ["github-payments-service-read", "github-payments-service-write", "aws-staging-developer"]
+
+[[person]]
+id = "priya"
+name = "Priya Raman"
+title = "Lead developer"
+team = "Payments"
+groups = ["everyone", "engineering", "engineering-leads"]
+access = ["github-payments-service-read", "github-payments-service-write", "aws-staging-developer", "aws-production-read-only", "grafana-production-dashboards"]
+
+[[person]]
+id = "tom"
+name = "Tom Hughes"
+title = "Product manager"
+team = "Product"
+groups = ["everyone", "product"]
+access = ["github-payments-service-read", "figma-editor"]
+
+[[person]]
+id = "grace"
+name = "Grace Whitfield"
+title = "HR business partner"
+team = "People"
+groups = ["everyone", "people"]
+access = ["peoplehub-admin"]
+
+[[person]]
+id = "alex"
+name = "Alex Morgan"
+title = "IT administrator"
+team = "IT"
+groups = ["everyone", "engineering", "engineering-leads", "product", "people", "it"]
+access = ["grafana-production-dashboards", "peoplehub-admin"]

@@ -1,0 +1,69 @@
+# What can be requested, who may hold it, and who approves it.
+# `eligible`: groups whose members may request it.
+# `approvers`: the group whose members decide. Nobody approves their own request.
+# `days`: how long a grant lasts. Leave it out for access that does not expire.
+
+[[entitlement]]
+id = "github-payments-service-read"
+system = "GitHub"
+name = "payments-service: read"
+description = "Read the payments-service repository: browse code, issues and pull requests."
+eligible = ["engineering", "product"]
+approvers = "engineering-leads"
+
+[[entitlement]]
+id = "github-payments-service-write"
+system = "GitHub"
+name = "payments-service: write"
+description = "Push branches and open pull requests on the payments-service repository."
+eligible = ["engineering"]
+approvers = "engineering-leads"
+
+[[entitlement]]
+id = "aws-staging-developer"
+system = "AWS"
+name = "staging: developer"
+description = "Deploy to and debug the staging account."
+eligible = ["engineering"]
+approvers = "engineering-leads"
+
+[[entitlement]]
+id = "aws-production-read-only"
+system = "AWS"
+name = "production: read-only"
+description = "View production resources, logs and metrics. No changes."
+eligible = ["engineering"]
+approvers = "engineering-leads"
+
+[[entitlement]]
+id = "aws-production-admin"
+system = "AWS"
+name = "production: admin"
+description = "Full administrative access to the production account."
+eligible = ["engineering"]
+approvers = "engineering-leads"
+days = 7
+
+[[entitlement]]
+id = "grafana-production-dashboards"
+system = "Grafana"
+name = "production dashboards: viewer"
+description = "View the production health and payments dashboards."
+eligible = ["engineering", "product"]
+approvers = "it"
+
+[[entitlement]]
+id = "figma-editor"
+system = "Figma"
+name = "editor"
+description = "Create and edit Figma files in the Tidewell workspace."
+eligible = ["engineering", "product"]
+approvers = "it"
+
+[[entitlement]]
+id = "peoplehub-admin"
+system = "PeopleHub"
+name = "admin"
+description = "Edit employee records in PeopleHub, the HR system."
+eligible = ["people"]
+approvers = "it"
