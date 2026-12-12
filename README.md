@@ -93,7 +93,7 @@ There are 43 cases in [backend/evals/cases.toml](backend/evals/cases.toml): ever
 | Answer quality, "I don't know", conflicts | Claude Haiku 5.5, against a written expectation per case |
 | Cost and latency | API usage, per question |
 
-Two runs in a row on 11 December 2026, Claude Opus 5.5 at medium effort:
+Two runs in a row on 11 December 2026, and a third on 12 December after a prompt change, all with the same results. Claude Opus 5.5 at medium effort:
 
 | Metric | Result |
 | --- | --- |
